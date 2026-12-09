@@ -73,3 +73,38 @@ std::vector<Trade> OrderBook::submit(Order order) {
 }
 
 }
+
+namespace hft {
+
+bool OrderBook::cancel(OrderId id) {
+    auto remove_order = [&](auto& levels) {
+        for (auto level = levels.begin();
+             level != levels.end(); ++level) {
+
+            auto& orders = level->second;
+
+            auto it = std::find_if(
+                orders.begin(), orders.end(),
+                [&](const Order& order) {
+                    return order.id == id;
+                }
+            );
+
+            if (it != orders.end()) {
+                orders.erase(it);
+
+                if (orders.empty()) {
+                    levels.erase(level);
+                }
+
+                return true;
+            }
+        }
+
+        return false;
+    };
+
+    return remove_order(bids_) || remove_order(asks_);
+}
+
+}

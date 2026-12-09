@@ -90,12 +90,34 @@ void test_duplicate_id() {
     check(rejected, "Duplicate ID accepted");
 }
 
+
+void test_cancellation() {
+    OrderBook book;
+
+    book.submit({1, Side::Sell, OrderType::Limit, 100, 50});
+    book.submit({2, Side::Sell, OrderType::Limit, 100, 30});
+
+    check(book.cancel(1), "Cancellation failed");
+    check(!book.cancel(1), "Repeated cancellation accepted");
+    check(!book.cancel(999), "Unknown order cancelled");
+
+    auto trades = book.submit({
+        3, Side::Buy, OrderType::Market, 0, 40
+    });
+
+    check(trades.size() == 1, "Incorrect trade count");
+    check(trades[0].sell_order_id == 2, "Cancelled order matched");
+    check(trades[0].quantity == 30, "Incorrect fill quantity");
+    check(!book.cancel(2), "Filled order still active");
+}
+
 int main() {
     test_fifo();
     test_price_priority();
     test_non_crossing();
     test_market_order();
     test_duplicate_id();
+    test_cancellation();
 
-    std::cout << "All 5 matching engine tests passed\n";
+    std::cout << "All 6 matching engine tests passed\n";
 }

@@ -12,6 +12,7 @@ namespace hft {
 class OrderBook {
 public:
     std::vector<Trade> submit(Order order);
+    bool cancel(OrderId id);
 
 private:
     std::map<Price, std::deque<Order>, std::greater<Price>> bids_;
