@@ -24,3 +24,11 @@ target_include_directories(order_book_tests PRIVATE include)
 target_compile_options(order_book_tests PRIVATE -Wall -Wextra -Wpedantic)
 
 add_test(NAME order_book_tests COMMAND order_book_tests)
+
+add_executable(engine_benchmark
+    benchmarks/benchmark_engine.cpp
+    src/order_book.cpp
+)
+
+target_include_directories(engine_benchmark PRIVATE include)
+target_compile_options(engine_benchmark PRIVATE -Wall -Wextra -Wpedantic)
