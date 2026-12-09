@@ -43,3 +43,25 @@ at an identical price and quantity.
 
 Future benchmarks will include deeper order books,
 mixed workloads, cancellation latency, and repeated trials.
+
+## Cancellation Baseline
+
+20,000 resting buy orders across 100 price levels.
+Randomized cancellation sequence using seed 42.
+Three independent Release-build trials.
+
+| Trial | Cancellations/sec | p50 (ns) | p95 (ns) | p99 (ns) |
+|---|---:|---:|---:|---:|
+| 1 | 230482.90 | 2791 | 14334 | 22167 |
+| 2 | 286261.93 | 2625 | 9666 | 11666 |
+| 3 | 286811.34 | 2625 | 9667 | 11625 |
+| Median | 286261.93 | 2625 | 9667 | 11666 |
+
+All 60,000 cancellation attempts succeeded.
+
+This synthetic benchmark excludes order insertion time
+and uses a progressively shrinking order book.
+
+### Reproduction
+
+    ./build/release/cancel_benchmark

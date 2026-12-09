@@ -32,3 +32,11 @@ add_executable(engine_benchmark
 
 target_include_directories(engine_benchmark PRIVATE include)
 target_compile_options(engine_benchmark PRIVATE -Wall -Wextra -Wpedantic)
+
+add_executable(cancel_benchmark
+    benchmarks/benchmark_cancel.cpp
+    src/order_book.cpp
+)
+
+target_include_directories(cancel_benchmark PRIVATE include)
+target_compile_options(cancel_benchmark PRIVATE -Wall -Wextra -Wpedantic)
