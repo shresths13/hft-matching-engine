@@ -10,3 +10,5 @@ add_executable(hft_engine src/main.cpp)
 
 target_include_directories(hft_engine PRIVATE include)
 target_compile_options(hft_engine PRIVATE -Wall -Wextra -Wpedantic)
+
+target_sources(hft_engine PRIVATE src/order_book.cpp)

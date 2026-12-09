@@ -1,19 +1,25 @@
-#include "order.hpp"
+#include "order_book.hpp"
 #include <iostream>
 
 int main() {
-    const hft::Order order{
-        1,
-        hft::Side::Buy,
-        hft::OrderType::Limit,
-        10025,
-        100
-    };
+    hft::OrderBook book;
 
-    std::cout << "HFT Matching Engine v0.1.0\n";
-    std::cout << "Order ID: " << order.id << '\n';
-    std::cout << "Price (ticks): " << order.price << '\n';
-    std::cout << "Quantity: " << order.quantity << '\n';
+    book.submit({1, hft::Side::Sell,
+                 hft::OrderType::Limit, 10000, 50});
 
-    return 0;
+    book.submit({2, hft::Side::Sell,
+                 hft::OrderType::Limit, 10000, 30});
+
+    const auto trades = book.submit({
+        3, hft::Side::Buy,
+        hft::OrderType::Limit, 10000, 60
+    });
+
+    for (const auto& trade : trades) {
+        std::cout << "Trade: buy=" << trade.buy_order_id
+                  << " sell=" << trade.sell_order_id
+                  << " price=" << trade.price
+                  << " quantity=" << trade.quantity
+                  << '\n';
+    }
 }
