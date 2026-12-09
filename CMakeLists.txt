@@ -12,3 +12,15 @@ target_include_directories(hft_engine PRIVATE include)
 target_compile_options(hft_engine PRIVATE -Wall -Wextra -Wpedantic)
 
 target_sources(hft_engine PRIVATE src/order_book.cpp)
+
+enable_testing()
+
+add_executable(order_book_tests
+    tests/test_order_book.cpp
+    src/order_book.cpp
+)
+
+target_include_directories(order_book_tests PRIVATE include)
+target_compile_options(order_book_tests PRIVATE -Wall -Wextra -Wpedantic)
+
+add_test(NAME order_book_tests COMMAND order_book_tests)
