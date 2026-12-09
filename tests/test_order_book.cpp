@@ -111,6 +111,40 @@ void test_cancellation() {
     check(!book.cancel(2), "Filled order still active");
 }
 
+
+void test_market_depth() {
+    OrderBook book;
+
+    check(!book.best_bid(), "Empty bid should be absent");
+    check(!book.spread(), "Empty spread should be absent");
+
+    book.submit({1, Side::Buy, OrderType::Limit, 99, 20});
+    book.submit({2, Side::Buy, OrderType::Limit, 99, 30});
+    book.submit({3, Side::Buy, OrderType::Limit, 98, 10});
+    book.submit({4, Side::Sell, OrderType::Limit, 101, 40});
+
+    check(book.best_bid() == 99, "Incorrect best bid");
+    check(book.best_ask() == 101, "Incorrect best ask");
+    check(book.spread() == 2, "Incorrect spread");
+
+    auto bids = book.bid_depth();
+
+    check(bids.size() == 2, "Incorrect depth size");
+    check(bids[0].price == 99, "Incorrect depth ordering");
+    check(bids[0].quantity == 50, "Incorrect aggregate quantity");
+    check(bids[0].order_count == 2, "Incorrect order count");
+
+    book.cancel(1);
+
+    check(book.bid_depth()[0].quantity == 30,
+          "Depth not updated after cancellation");
+
+    book.submit({5, Side::Buy, OrderType::Market, 0, 15});
+
+    check(book.ask_depth()[0].quantity == 25,
+          "Depth not updated after execution");
+}
+
 int main() {
     test_fifo();
     test_price_priority();
@@ -118,6 +152,7 @@ int main() {
     test_market_order();
     test_duplicate_id();
     test_cancellation();
+    test_market_depth();
 
-    std::cout << "All 6 matching engine tests passed\n";
+    std::cout << "All 7 matching engine tests passed\n";
 }

@@ -108,3 +108,50 @@ bool OrderBook::cancel(OrderId id) {
 }
 
 }
+
+namespace hft {
+
+std::optional<Price> OrderBook::best_bid() const {
+    if (bids_.empty()) return std::nullopt;
+    return bids_.begin()->first;
+}
+
+std::optional<Price> OrderBook::best_ask() const {
+    if (asks_.empty()) return std::nullopt;
+    return asks_.begin()->first;
+}
+
+std::optional<Price> OrderBook::spread() const {
+    auto bid = best_bid();
+    auto ask = best_ask();
+
+    if (!bid || !ask) return std::nullopt;
+    return *ask - *bid;
+}
+
+template <typename Levels>
+std::vector<PriceLevel> aggregate_depth(const Levels& levels) {
+    std::vector<PriceLevel> result;
+
+    for (const auto& [price, orders] : levels) {
+        Quantity total = 0;
+
+        for (const auto& order : orders) {
+            total += order.quantity;
+        }
+
+        result.push_back({price, total, orders.size()});
+    }
+
+    return result;
+}
+
+std::vector<PriceLevel> OrderBook::bid_depth() const {
+    return aggregate_depth(bids_);
+}
+
+std::vector<PriceLevel> OrderBook::ask_depth() const {
+    return aggregate_depth(asks_);
+}
+
+}
