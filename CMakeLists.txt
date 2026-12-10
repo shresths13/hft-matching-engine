@@ -40,3 +40,11 @@ add_executable(cancel_benchmark
 
 target_include_directories(cancel_benchmark PRIVATE include)
 target_compile_options(cancel_benchmark PRIVATE -Wall -Wextra -Wpedantic)
+
+add_executable(market_simulator
+    simulation/market_simulator.cpp
+    src/order_book.cpp
+)
+
+target_include_directories(market_simulator PRIVATE include)
+target_compile_options(market_simulator PRIVATE -Wall -Wextra -Wpedantic)
