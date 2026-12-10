@@ -1,5 +1,6 @@
 #include "order_book.hpp"
 #include <algorithm>
+#include <iterator>
 #include <stdexcept>
 
 namespace hft {
@@ -40,6 +41,7 @@ std::vector<Trade> OrderBook::submit(Order order) {
             resting.quantity -= filled;
 
             if (resting.quantity == 0) {
+                active_orders_.erase(resting.id);
                 level->second.pop_front();
             }
 
@@ -56,7 +58,16 @@ std::vector<Trade> OrderBook::submit(Order order) {
 
         if (order.quantity > 0 &&
             order.type == OrderType::Limit) {
-            bids_[order.price].push_back(order);
+            auto& queue = bids_[order.price];
+            queue.push_back(order);
+            active_orders_.emplace(
+                order.id,
+                OrderLocation{
+                    Side::Buy,
+                    order.price,
+                    std::prev(queue.end())
+                }
+            );
         }
     } else {
         match(bids_, [&](Price price) {
@@ -65,7 +76,16 @@ std::vector<Trade> OrderBook::submit(Order order) {
 
         if (order.quantity > 0 &&
             order.type == OrderType::Limit) {
-            asks_[order.price].push_back(order);
+            auto& queue = asks_[order.price];
+            queue.push_back(order);
+            active_orders_.emplace(
+                order.id,
+                OrderLocation{
+                    Side::Sell,
+                    order.price,
+                    std::prev(queue.end())
+                }
+            );
         }
     }
 
@@ -77,34 +97,32 @@ std::vector<Trade> OrderBook::submit(Order order) {
 namespace hft {
 
 bool OrderBook::cancel(OrderId id) {
-    auto remove_order = [&](auto& levels) {
-        for (auto level = levels.begin();
-             level != levels.end(); ++level) {
+    auto found = active_orders_.find(id);
 
-            auto& orders = level->second;
-
-            auto it = std::find_if(
-                orders.begin(), orders.end(),
-                [&](const Order& order) {
-                    return order.id == id;
-                }
-            );
-
-            if (it != orders.end()) {
-                orders.erase(it);
-
-                if (orders.empty()) {
-                    levels.erase(level);
-                }
-
-                return true;
-            }
-        }
-
+    if (found == active_orders_.end()) {
         return false;
+    }
+
+    const auto location = found->second;
+
+    auto remove_order = [&](auto& levels) {
+        auto level = levels.find(location.price);
+
+        level->second.erase(location.position);
+
+        if (level->second.empty()) {
+            levels.erase(level);
+        }
     };
 
-    return remove_order(bids_) || remove_order(asks_);
+    if (location.side == Side::Buy) {
+        remove_order(bids_);
+    } else {
+        remove_order(asks_);
+    }
+
+    active_orders_.erase(found);
+    return true;
 }
 
 }

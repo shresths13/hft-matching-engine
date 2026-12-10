@@ -145,6 +145,68 @@ void test_market_depth() {
           "Depth not updated after execution");
 }
 
+
+void test_cancel_after_partial_fill() {
+    OrderBook book;
+    book.submit({1, Side::Sell, OrderType::Limit, 100, 50});
+    book.submit({2, Side::Buy, OrderType::Market, 0, 20});
+
+    check(book.ask_depth()[0].quantity == 30,
+          "Incorrect remaining quantity");
+    check(book.cancel(1), "Partial order cancellation failed");
+    check(book.ask_depth().empty(), "Stale ask level");
+}
+
+void test_cancel_after_full_fill() {
+    OrderBook book;
+    book.submit({1, Side::Sell, OrderType::Limit, 100, 50});
+    book.submit({2, Side::Buy, OrderType::Market, 0, 50});
+
+    check(!book.cancel(1), "Filled order remains indexed");
+    check(!book.cancel(2), "Market order incorrectly indexed");
+}
+
+void test_repeated_cancellation() {
+    OrderBook book;
+    book.submit({1, Side::Buy, OrderType::Limit, 99, 50});
+
+    check(book.cancel(1), "First cancellation failed");
+    check(!book.cancel(1), "Repeated cancellation succeeded");
+    check(!book.cancel(999), "Unknown order cancellation succeeded");
+}
+
+void test_middle_order_cancellation() {
+    OrderBook book;
+    book.submit({1, Side::Sell, OrderType::Limit, 100, 10});
+    book.submit({2, Side::Sell, OrderType::Limit, 100, 20});
+    book.submit({3, Side::Sell, OrderType::Limit, 100, 30});
+
+    check(book.cancel(2), "Middle order cancellation failed");
+
+    auto trades = book.submit(
+        {4, Side::Buy, OrderType::Market, 0, 40});
+
+    check(trades.size() == 2, "Incorrect trade count");
+    check(trades[0].quantity == 10, "FIFO priority broken");
+    check(trades[1].quantity == 30, "Incorrect second fill");
+    check(book.ask_depth().empty(), "Stale price level");
+}
+
+void test_duplicate_after_cancellation() {
+    OrderBook book;
+    book.submit({1, Side::Buy, OrderType::Limit, 99, 10});
+    book.cancel(1);
+
+    bool rejected = false;
+    try {
+        book.submit({1, Side::Buy, OrderType::Limit, 99, 10});
+    } catch (const std::invalid_argument&) {
+        rejected = true;
+    }
+
+    check(rejected, "Cancelled order ID incorrectly reused");
+}
+
 int main() {
     test_fifo();
     test_price_priority();
@@ -153,6 +215,11 @@ int main() {
     test_duplicate_id();
     test_cancellation();
     test_market_depth();
+    test_cancel_after_partial_fill();
+    test_cancel_after_full_fill();
+    test_repeated_cancellation();
+    test_middle_order_cancellation();
+    test_duplicate_after_cancellation();
 
-    std::cout << "All 7 matching engine tests passed\n";
+    std::cout << "All 12 matching engine tests passed\n";
 }

@@ -65,3 +65,34 @@ and uses a progressively shrinking order book.
 ### Reproduction
 
     ./build/release/cancel_benchmark
+
+## Hash-Indexed Cancellation Optimization
+
+Replaced linear order scanning with an unordered hash
+index and stable linked-list iterators.
+
+Cancellation now uses expected O(1) order lookup,
+O(log L) price-level lookup, and O(1) list removal.
+
+### Results
+
+Median of three runs with 20,000 resting orders:
+
+| Metric | Baseline | Optimized |
+|---|---:|---:|
+| Throughput (orders/sec) | 286261.93 | 6249429.74 |
+| p50 latency (ns) | 2625 | 125 |
+| p95 latency (ns) | 9667 | 167 |
+| p99 latency (ns) | 11666 | 208 |
+
+- 21.8x cancellation throughput improvement.
+- 95.2% reduction in median cancellation latency.
+- 98.2% reduction in p99 cancellation latency.
+- All seven existing correctness tests passed.
+
+Optimized throughput across three runs:
+5091758.58, 6249429.74, 7163108.27 orders/sec.
+
+These are synthetic, single-threaded, in-memory
+benchmarks and do not represent end-to-end exchange
+or network latency. The index adds memory overhead.

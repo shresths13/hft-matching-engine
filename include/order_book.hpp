@@ -1,12 +1,13 @@
 #pragma once
 
 #include "order.hpp"
-#include <deque>
+#include <list>
 #include <functional>
 #include <map>
 #include <optional>
 #include <cstddef>
 #include <unordered_set>
+#include <unordered_map>
 #include <vector>
 
 namespace hft {
@@ -19,6 +20,9 @@ struct PriceLevel {
 
 class OrderBook {
 public:
+    OrderBook() = default;
+    OrderBook(const OrderBook&) = delete;
+    OrderBook& operator=(const OrderBook&) = delete;
     std::vector<Trade> submit(Order order);
     bool cancel(OrderId id);
 
@@ -30,8 +34,15 @@ public:
     std::vector<PriceLevel> ask_depth() const;
 
 private:
-    std::map<Price, std::deque<Order>, std::greater<Price>> bids_;
-    std::map<Price, std::deque<Order>> asks_;
+    std::map<Price, std::list<Order>, std::greater<Price>> bids_;
+    std::map<Price, std::list<Order>> asks_;
+    struct OrderLocation {
+        Side side;
+        Price price;
+        std::list<Order>::iterator position;
+    };
+
+    std::unordered_map<OrderId, OrderLocation> active_orders_;
     std::unordered_set<OrderId> seen_ids_;
 };
 
