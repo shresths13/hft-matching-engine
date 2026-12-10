@@ -225,6 +225,10 @@ not a production exchange or live trading system.
 - Confidence intervals estimate uncertainty across simulated runs,
   not real-world financial outcomes.
 
+## Risk Analytics Preview
+
+![Risk analytics](docs/images/risk-analytics.png)
+
 ## Future Development
 
 - Agent-level inventory and portfolio accounting
