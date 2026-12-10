@@ -26,6 +26,10 @@ public:
     std::vector<Trade> submit(Order order);
     bool cancel(OrderId id);
 
+    bool is_active(OrderId id) const {
+        return active_orders_.contains(id);
+    }
+
     std::optional<Price> best_bid() const;
     std::optional<Price> best_ask() const;
     std::optional<Price> spread() const;

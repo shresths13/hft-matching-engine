@@ -54,3 +54,41 @@ Arguments:
 
 The original seed-42 baseline remains byte-identical
 on the tested local environment.
+
+## Active-order cancellation and initial liquidity
+
+The simulator now initializes 200 resting orders across
+20 price levels and uses four event categories:
+
+- Market making: 30%
+- Noise trading: 30%
+- Momentum trading: 30%
+- Cancellation: 10%
+
+A vector and hash index maintain active cancellation
+candidates with expected constant-time selection
+and removal.
+
+### Cancellation experiment
+
+10,000 steps, seed 42:
+
+| Metric | Naive tracking | Active tracking |
+|---|---:|---:|
+| Cancellation events | 1015 | 1028 |
+| Successful cancellations | 99 | 986 |
+| Success rate | 9.75% | 95.91% |
+| Executed trades | 11785 | 10093 |
+| Traded volume | 299407 | 262359 |
+
+Cancellation success improved by 86.16 percentage points.
+
+Debug builds verify active-order membership, index
+consistency and resting-order counts after every step.
+
+Debug and release simulation outputs were byte-identical
+in the tested environment.
+
+These results describe synthetic market behavior,
+not real exchange cancellation rates. Earlier baseline
+experiments refer to previous simulator versions.

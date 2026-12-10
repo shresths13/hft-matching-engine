@@ -1,9 +1,12 @@
 #include "order_book.hpp"
 
 #include <algorithm>
+#include <cassert>
 #include <fstream>
 #include <iostream>
 #include <random>
+#include <vector>
+#include <unordered_map>
 #include <string>
 #include <stdexcept>
 
@@ -47,7 +50,7 @@ int main(int argc, char* argv[]) {
     OrderBook book;
     std::mt19937 rng(seed);
 
-    std::uniform_int_distribution<int> agent_dist(0, 2);
+    std::uniform_int_distribution<int> agent_dist(0, 9);
     std::uniform_int_distribution<int> qty_dist(1, 100);
     std::uniform_int_distribution<int> offset_dist(1, 10);
     std::bernoulli_distribution buy_dist(0.5);
@@ -60,12 +63,54 @@ int main(int argc, char* argv[]) {
     }
 
     csv << "step,agent,best_bid,best_ask,spread,"
-           "last_price,trade_count,volume\n";
+           "last_price,trade_count,volume,cancelled\n";
 
     OrderId next_id = 1;
     Price last_price = 10000;
     Price previous_price = last_price;
 
+    std::vector<OrderId> limit_ids;
+    std::unordered_map<OrderId, std::size_t> positions;
+
+    auto track = [&](OrderId id) {
+        if (book.is_active(id) && !positions.contains(id)) {
+            positions.emplace(id, limit_ids.size());
+            limit_ids.push_back(id);
+        }
+    };
+
+    auto untrack = [&](OrderId id) {
+        auto found = positions.find(id);
+        if (found == positions.end()) return;
+
+        auto index = found->second;
+        auto last = limit_ids.back();
+
+        limit_ids[index] = last;
+        positions[last] = index;
+        limit_ids.pop_back();
+        positions.erase(found);
+    };
+
+    for (int offset = 1; offset <= 10; ++offset) {
+        for (int i = 0; i < 10; ++i) {
+
+            book.submit({
+                next_id++, Side::Buy, OrderType::Limit,
+                last_price - offset, 50
+            });
+            track(next_id - 1);
+
+
+            book.submit({
+                next_id++, Side::Sell, OrderType::Limit,
+                last_price + offset, 50
+            });
+            track(next_id - 1);
+        }
+    }
+
+    long long total_cancellations = 0;
     long long total_trades = 0;
     long long total_volume = 0;
 
@@ -75,21 +120,41 @@ int main(int argc, char* argv[]) {
         std::vector<Trade> trades;
 
         const char* agent_name;
+        bool cancelled = false;
 
-        if (agent == 0) {
+        if (agent == 9) {
+            agent_name = "cancellation";
+
+            if (!limit_ids.empty()) {
+                std::uniform_int_distribution<std::size_t>
+                    pick(0, limit_ids.size() - 1);
+
+                auto index = pick(rng);
+                auto id = limit_ids[index];
+                cancelled = book.cancel(id);
+                untrack(id);
+
+                if (cancelled) ++total_cancellations;
+            }
+
+        } else if (agent < 3) {
             agent_name = "market_maker";
 
             Price offset = offset_dist(rng);
+
 
             auto buys = book.submit({
                 next_id++, Side::Buy, OrderType::Limit,
                 last_price - offset, qty
             });
+            track(next_id - 1);
+
 
             auto sells = book.submit({
                 next_id++, Side::Sell, OrderType::Limit,
                 last_price + offset, qty
             });
+            track(next_id - 1);
 
             trades.insert(trades.end(), buys.begin(), buys.end());
             trades.insert(trades.end(), sells.begin(), sells.end());
@@ -97,7 +162,7 @@ int main(int argc, char* argv[]) {
         } else {
             Side side;
 
-            if (agent == 1) {
+            if (agent < 6) {
                 agent_name = "noise_trader";
                 side = buy_dist(rng) ? Side::Buy : Side::Sell;
             } else {
@@ -116,10 +181,33 @@ int main(int argc, char* argv[]) {
         long long volume = 0;
 
         for (const auto& trade : trades) {
+            if (!book.is_active(trade.buy_order_id))
+                untrack(trade.buy_order_id);
+
+            if (!book.is_active(trade.sell_order_id))
+                untrack(trade.sell_order_id);
+
             previous_price = last_price;
             last_price = trade.price;
             volume += trade.quantity;
         }
+
+#ifndef NDEBUG
+        assert(limit_ids.size() == positions.size());
+
+        for (std::size_t i = 0; i < limit_ids.size(); ++i) {
+            assert(book.is_active(limit_ids[i]));
+            assert(positions.at(limit_ids[i]) == i);
+        }
+
+        std::size_t resting_count = 0;
+        for (const auto& level : book.bid_depth())
+            resting_count += level.order_count;
+        for (const auto& level : book.ask_depth())
+            resting_count += level.order_count;
+
+        assert(resting_count == limit_ids.size());
+#endif
 
         total_trades += trades.size();
         total_volume += volume;
@@ -134,7 +222,7 @@ int main(int argc, char* argv[]) {
 
         csv << ',' << last_price
             << ',' << trades.size()
-            << ',' << volume << '\n';
+            << ',' << volume << ',' << cancelled << '\n';
     }
 
     csv.close();
@@ -149,6 +237,7 @@ int main(int argc, char* argv[]) {
               << "Random seed: " << seed << '\n'
               << "Total trades: " << total_trades << '\n'
               << "Total volume: " << total_volume << '\n'
+              << "Successful cancellations: " << total_cancellations << '\n'
               << "Final price: " << last_price << '\n'
               << "Output: " << output << '\n';
 }
