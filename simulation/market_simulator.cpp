@@ -4,19 +4,55 @@
 #include <fstream>
 #include <iostream>
 #include <random>
+#include <string>
+#include <stdexcept>
 
 using namespace hft;
 
-int main() {
+int main(int argc, char* argv[]) {
+    int steps = 10000;
+    unsigned int seed = 42;
+    std::string output = "simulation_results.csv";
+
+    try {
+        if (argc > 4) {
+            throw std::invalid_argument("Too many arguments");
+        }
+
+        if (argc > 1) {
+            std::size_t pos;
+            std::string arg = argv[1];
+            steps = std::stoi(arg, &pos);
+            if (pos != arg.size() || steps < 1 || steps > 1000000)
+                throw std::invalid_argument("Invalid step count");
+        }
+
+        if (argc > 2) {
+            std::size_t pos;
+            std::string arg = argv[2];
+            auto value = std::stoll(arg, &pos);
+            if (pos != arg.size() || value < 0 || value > 4294967295LL)
+                throw std::invalid_argument("Invalid seed");
+            seed = static_cast<unsigned int>(value);
+        }
+
+        if (argc > 3) output = argv[3];
+
+    } catch (const std::exception& e) {
+        std::cerr << e.what() << '\n'
+                  << "Usage: market_simulator [steps] [seed] [output.csv]\n";
+        return 1;
+    }
+
     OrderBook book;
-    std::mt19937 rng(42);
+    std::mt19937 rng(seed);
 
     std::uniform_int_distribution<int> agent_dist(0, 2);
     std::uniform_int_distribution<int> qty_dist(1, 100);
     std::uniform_int_distribution<int> offset_dist(1, 10);
     std::bernoulli_distribution buy_dist(0.5);
 
-    std::ofstream csv("simulation_results.csv");
+    std::ofstream csv(output);
 
     if (!csv) {
         std::cerr << "Unable to open output file\n";
@@ -33,7 +69,7 @@ int main() {
     long long total_trades = 0;
     long long total_volume = 0;
 
-    for (int step = 0; step < 10000; ++step) {
+    for (int step = 0; step < steps; ++step) {
         int agent = agent_dist(rng);
         Quantity qty = qty_dist(rng);
         std::vector<Trade> trades;
@@ -109,10 +145,10 @@ int main() {
     }
 
     std::cout << "Simulation completed\n"
-              << "Steps: 10000\n"
-              << "Random seed: 42\n"
+              << "Steps: " << steps << '\n'
+              << "Random seed: " << seed << '\n'
               << "Total trades: " << total_trades << '\n'
               << "Total volume: " << total_volume << '\n'
               << "Final price: " << last_price << '\n'
-              << "Output: simulation_results.csv\n";
+              << "Output: " << output << '\n';
 }

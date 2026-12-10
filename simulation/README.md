@@ -34,3 +34,23 @@ Trading behaviors are simplified and synthetic.
 Agents do not yet maintain independent portfolios,
 inventory constraints or calibrated market dynamics.
 The initial order book is empty.
+
+## Configurable experiments
+
+    ./build/release/market_simulator 100000 123 /tmp/hft_large.csv
+
+Arguments:
+- Steps: 1 to 1,000,000
+- Seed: unsigned 32-bit integer
+- Output: CSV file path
+
+### Larger experiment
+
+- Steps: 100,000
+- Seed: 123
+- Executed trades: 129,963
+- Total traded volume: 3,315,436
+- Final price: 10,064 ticks
+
+The original seed-42 baseline remains byte-identical
+on the tested local environment.
