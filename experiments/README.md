@@ -50,3 +50,29 @@ Aggregated results are retained for inspection.
 
 Six automated statistical tests verify sample
 statistics, confidence intervals and invalid inputs.
+
+## Research visualizations
+
+Regenerate all six figures using:
+
+`python -m experiments.plot_results`
+
+Each figure compares ten seeded simulation runs,
+the cross-seed mean, and its estimated 95% confidence
+interval.
+
+![Price returns](figures/price_return_pct.png)
+
+![Volatility](figures/volatility_per_step.png)
+
+![Maximum drawdown](figures/maximum_price_drawdown_pct.png)
+
+![Mean spread](figures/mean_spread_ticks.png)
+
+![Two-sided liquidity](figures/two_sided_liquidity_pct.png)
+
+![Cancellation success](figures/cancellation_success_pct.png)
+
+The confidence intervals estimate uncertainty in the
+mean across simulation runs, not prediction intervals
+for individual outcomes or real financial markets.
